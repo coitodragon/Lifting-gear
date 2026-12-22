@@ -144,7 +144,7 @@ jobs:
           <!DOCTYPE html>
           <html lang="ru">
           <head>
-          <script>/* app-engine 1.1.0 */window.APP_CONFIG={"name": "Lifting Gear", "lang": "ru", "tagline": "Осмотр грузоподъёмного оборудования судна: фото, отметки, отчёт .docx без интернета.", "data": ["Список оборудования и отметки осмотра — в памяти приложения на телефоне.", "Фото — в папке Pictures/LiftingGear на телефоне.", "Отчёты и копии данных — в папке Download/LiftingGear. Отправляете их вы сами, когда захотите."], "permissions": [{"name": "Фото и файлы (Android 12 и старше)", "why": "показать сделанные приложением фото после переустановки"}, {"name": "Камера (через приложение камеры)", "why": "снять фото оборудования; приложение не получает доступ к камере напрямую"}, {"name": "Интернет", "why": "проверить и скачать обновление с GitHub", "github": true}, {"name": "Установка приложений", "why": "поставить скачанное обновление через установщик Android, только после вашего подтверждения", "github": true}], "author": "coitodragon", "color": "#1F5C46"};</script>
+          <script>/* app-engine 1.1.0 */window.APP_CONFIG={"name": "Lifting Gear", "lang": "ru", "tagline": "Осмотр грузоподъёмного оборудования судна: фото, отметки, отчёт .docx без интернета.", "data": ["Список оборудования и отметки осмотра — в памяти приложения на телефоне.", "Фото — в папке Pictures/LiftingGear на телефоне.", "Отчёты, PDF с фото и копии данных — в папке Download/LiftingGear. Отправляете их вы сами, когда захотите."], "permissions": [{"name": "Фото и файлы (Android 12 и старше)", "why": "показать сделанные приложением фото после переустановки"}, {"name": "Камера (через приложение камеры)", "why": "снять фото оборудования; приложение не получает доступ к камере напрямую"}, {"name": "Интернет", "why": "проверить и скачать обновление с GitHub", "github": true}, {"name": "Установка приложений", "why": "поставить скачанное обновление через установщик Android, только после вашего подтверждения", "github": true}], "author": "coitodragon", "color": "#1F5C46"};</script>
           <script>
           /* app-engine web part: update bar, toast, "About" screen with principles and privacy policy.
              Needs window.APP_CONFIG (written by the generator from app.json). Public API: window.Engine */
@@ -437,10 +437,12 @@ jobs:
           .thumb img,.bigph img{width:100%;height:100%;object-fit:cover;display:block}
           .thumb.add{background:#fff;border:2px dashed var(--line);flex-direction:column;font-size:11px;font-weight:700;color:var(--mut)}
           .thumb svg,.bigph svg{width:22px;height:22px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+          .pw{position:relative;flex:none;align-self:flex-start}.pcnt{position:absolute;right:4px;bottom:4px;min-width:22px;height:22px;border-radius:11px;background:rgba(20,23,26,.85);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:22px;pointer-events:none}
+          .phs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ph{aspect-ratio:1;border:0;padding:0;border-radius:10px;overflow:hidden;background:#E3E6EA}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+          .ph.add{background:#fff;border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:700;color:var(--mut)}.ph.add svg{width:26px;height:26px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
           .card .thumb{width:72px;height:72px}.crow{display:flex;gap:12px}.crow>div{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
           .bigph{height:190px;border-radius:12px;background:#E3E6EA;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;margin:10px 0 4px;border:0;padding:0;width:100%}
           .bigph.add{background:#fff;border:2px dashed var(--line);flex-direction:column;gap:6px;font-weight:700;color:var(--mut);height:110px}
-          .re{position:absolute;right:10px;bottom:10px;min-height:40px;border:0;border-radius:10px;background:rgba(20,23,26,.85);color:#fff;font-weight:700;font-size:14px;padding:0 12px}
           .hrow{display:flex;align-items:center;gap:8px}.hrow h1{flex:1}
           .edit{width:44px;height:44px;border:0;border-radius:10px;background:#2A2F35;flex:none;display:flex;align-items:center;justify-content:center}
           .edit svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -865,35 +867,93 @@ jobs:
           const PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
           let PH = {}, THUMB = {}, thWait = {}, photoFor = '', photoName = '';
           function loadPhotos() { PH = {}; if (!HAS || !Android.listPhotos) return; try { JSON.parse(Android.listPhotos()).forEach(p => { PH[p.name] = p.id; }); } catch (e) { } }
-          function photoId(it) { return it.photo && PH[it.photo] ? PH[it.photo] : ''; }
+          /* Фото предмета: it.photos = [имена файлов], первое — главное; it.photo (старые версии) = первое */
+          function namesOf(it) { return Array.isArray(it.photos) ? it.photos : it.photo ? [it.photo] : []; }
+          function photosOf(it) { return namesOf(it).filter(n => PH[n]).map(n => PH[n]); }
+          function photoId(it) { return photosOf(it)[0] || ''; }
+          function setPhotos(it, a) { it.photos = a; it.photo = a[0] || ''; save(); }
           function phImg(pid) {
             if (THUMB[pid]) return '<img src="' + THUMB[pid] + '" alt="">';
             if (!thWait[pid]) { thWait[pid] = 1; try { Android.thumb(pid); } catch (e) { } }
             return '';
           }
           function thumbHtml(it) { const pid = photoId(it); return pid ? '<span class="thumb" data-ph="' + pid + '">' + phImg(pid) + '</span>' : ''; }
+          const phCnt = it => { const n = photosOf(it).length; return n > 1 ? '<span class="pcnt" aria-hidden="true">' + n + '</span>' : ''; };
           function thumbBtn(it) {
             const pid = photoId(it);
-            if (pid) return '<button class="thumb" data-ph="' + pid + '" aria-label="Фото ' + esc(tagOf(it)) + '" onclick="itemSheet(\'' + it.id + '\')">' + phImg(pid) + '</button>';
+            if (pid) return '<span class="pw"><button class="thumb" data-ph="' + pid + '" aria-label="Фото ' + esc(tagOf(it)) + ': ' + photosOf(it).length + '" onclick="itemSheet(\'' + it.id + '\')">' + phImg(pid) + '</button>' + phCnt(it) + '</span>';
             return HAS ? '<button class="thumb add" aria-label="Добавить фото ' + esc(tagOf(it)) + '" onclick="takeItemPhoto(\'' + it.id + '\')">' + CAM + '+ фото</button>' : '';
           }
           function bigPhoto(it) {
-            const pid = photoId(it);
-            if (pid) return '<div class="bigph"><button class="bigph" style="margin:0;height:100%" data-ph="' + pid + '" aria-label="Открыть фото" onclick="Android.openPhoto(\'' + pid + '\')">' + phImg(pid) + '</button><button class="re" onclick="takeItemPhoto(\'' + it.id + '\')">Переснять</button></div>';
-            return HAS ? '<button class="bigph add" onclick="takeItemPhoto(\'' + it.id + '\')">' + CAM + 'Добавить фото — чтобы узнать вещь на месте</button>' : '';
+            const ids = photosOf(it);
+            if (!ids.length) return HAS ? '<button class="bigph add" onclick="takeItemPhoto(\'' + it.id + '\')">' + CAM + 'Добавить фото — бирка, крюк, общий вид</button>' : '';
+            return '<div class="phs">' + ids.map((pid, i) => '<button class="ph" data-ph="' + pid + '" aria-label="Фото ' + (i + 1) + ' из ' + ids.length + '" onclick="photoSheet(\'' + it.id + '\',\'' + pid + '\')">' + phImg(pid) + '</button>').join('')
+              + (HAS ? '<button class="ph add" onclick="takeItemPhoto(\'' + it.id + '\')">' + CAM + '+ фото</button>' : '') + '</div>'
+              + (HAS && Android.photoPdf ? '<button class="btn line sm" id="pbtn1" onclick="photoPdf(\'' + it.id + '\')">PDF с фото — лист в папку</button><div id="rout4"></div>' : '');
           }
-          function takeItemPhoto(id) {
+          /* одно фото: открыть, сделать главным, переснять, убрать */
+          function photoSheet(id, pid) {
+            const it = byId(id), ids = photosOf(it), i = ids.indexOf(String(pid)); if (i < 0) { itemSheet(id); return; }
+            modal('<h2>' + esc(tagOf(it)) + ' · фото ' + (i + 1) + ' из ' + ids.length + '</h2><button class="bigph" data-ph="' + pid + '" aria-label="Открыть фото" onclick="Android.openPhoto(\'' + pid + '\')">' + phImg(pid) + '</button><p class="mut c">Нажмите на фото, чтобы открыть крупно</p><div class="stack">'
+              + (i > 0 ? '<button class="btn line" onclick="photoFirst(\'' + id + '\',\'' + pid + '\')">Сделать главным</button>' : '')
+              + '<div class="two" style="margin-top:0"><button class="btn line" onclick="takeItemPhoto(\'' + id + '\',\'' + pid + '\')">Переснять</button><button class="btn red" onclick="photoDrop(\'' + id + '\',\'' + pid + '\')">Убрать</button></div>'
+              + '<button class="btn dark" onclick="itemSheet(\'' + id + '\')">Назад к предмету</button></div>');
+          }
+          const nameOfPh = (it, pid) => namesOf(it).find(n => String(PH[n]) === String(pid));
+          function photoFirst(id, pid) { const it = byId(id), n = nameOfPh(it, pid); setPhotos(it, [n].concat(namesOf(it).filter(x => x !== n))); render(); itemSheet(id); }
+          function photoDrop(id, pid) { const it = byId(id), n = nameOfPh(it, pid); setPhotos(it, namesOf(it).filter(x => x !== n)); render(); itemSheet(id); toast('Фото убрано из карточки (в галерее осталось)'); }
+          let photoInstead = '';
+          const SHOOT = 'liftgear-shoot';   // если Android закрыл приложение, пока открыта камера, фото не потеряется
+          function takeItemPhoto(id, insteadPid) {
             if (!HAS) { toast('Фото — в приложении на телефоне'); return; }
+            photoInstead = insteadPid ? nameOfPh(byId(id), insteadPid) || '' : '';
             photoFor = id; photoName = 'LG_' + id + '_' + Date.now() + '.jpg';
+            try { localStorage.setItem(SHOOT, JSON.stringify([id, photoName, photoInstead])); } catch (e) { }
             Android.takePhoto('items', photoName);
           }
+          function attachPhoto(it, name, instead) {
+            const a = namesOf(it).slice(), i = instead ? a.indexOf(instead) : -1;
+            if (a.includes(name)) return;
+            if (i >= 0) a[i] = name; else a.push(name);
+            setPhotos(it, a);
+          }
+          function lostPhoto() {
+            let x = null; try { x = JSON.parse(localStorage.getItem(SHOOT) || 'null'); localStorage.removeItem(SHOOT); } catch (e) { }
+            if (!x) return; loadPhotos(); const it = byId(x[0]);
+            if (it && PH[x[1]]) { attachPhoto(it, x[1], x[2]); if (!$('modal').innerHTML) render(); toast('Фото ' + tagOf(it) + ' сохранено'); }
+          }
           window.onPhotoResult = function (ok, msg) {
+            if (!photoFor) { if (ok) lostPhoto(); else try { localStorage.removeItem(SHOOT); } catch (e) { } return; }
+            try { localStorage.removeItem(SHOOT); } catch (e) { }
             if (!ok) { if (msg) toast(msg); return; }
             const it = byId(photoFor); if (!it) return;
-            it.photo = photoName; save(); loadPhotos();
+            attachPhoto(it, photoName, photoInstead); loadPhotos();
             const y = scrollY; if ($('modal').innerHTML && sheet && sheet.id === it.id) itemSheet(it.id); else render(); scrollTo(0, y);
-            toast('Фото ' + tagOf(it) + ' сохранено');
+            const n = photosOf(it).length; toast('Фото ' + tagOf(it) + ' сохранено' + (n > 1 ? ' · всего ' + n : ''));
           };
+
+          /* ---------- PDF с фото: каждый предмет на своём листе A4 ---------- */
+          const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
+          const lat = t => String(t == null ? '' : t).replace(/№\s*/g, 'No. ').replace(/[а-яё]/gi, c => { const l = c.toLowerCase(), r = TR[l]; return c === l ? r : r.charAt(0).toUpperCase() + r.slice(1); }).replace(/\s+/g, ' ').trim();
+          function pdfItems() { return live().filter(it => st(it) !== 'dmg' && photosOf(it).length).sort((a, b) => a.s - b.s || natCmp(tagOf(a), tagOf(b))); }
+          function pdfItem(it) {
+            const sec = SECTIONS[it.s], lc = locCol(it.s);
+            const rows = sec.cols.map((h, ci) => [lat(h), lat(ci === lc && it.room ? nameOf(it.room) : it.v[ci]), ci]).filter(r => r[1] && !sec.chk.includes(r[2]) && !/^n\/?a$/i.test(r[1])).map(r => r.slice(0, 2));
+            if (lc < 0 && it.room) rows.push(['Location', lat(nameOf(it.room))]);
+            return { tag: lat(tagOf(it) === '(без номера)' ? 'No tag' : tagOf(it)), type: lat(ONE[it.s]), rows, photos: photosOf(it).map(String) };
+          }
+          function photoPdf(id) {
+            if (busy()) return;
+            loadPhotos();
+            const list = id ? [byId(id)] : pdfItems(); if (!list.length || !photosOf(list[0]).length) { toast('Пока нет фото'); return; }
+            const v = lat(S.meta.vessel), d = fmtDate(S.meta.date || today());
+            const spec = { vessel: v, form: 'F.ENG.23 - Photo record', foot: v + '   -   Lifting gear photo record   -   ' + d, items: list.map(pdfItem) };
+            saving = id ? 'pdf1' : 'pdf';
+            const b = $(id ? 'pbtn1' : 'pbtn'); if (b) { b.disabled = true; b.textContent = 'Готовлю…'; }
+            const dd = (S.meta.date || today()).split('-').reverse().join('.');
+            Android.photoPdf(JSON.stringify(spec), 'Lifting Gear photos - ' + (id ? spec.items[0].tag + ' - ' : '') + dd + '.pdf');
+          }
+          window.onPdfProgress = function (i, n) { const b = $('pbtn'); if (b && saving === 'pdf') b.textContent = 'Готовлю… ' + i + ' из ' + n; };
           window.onThumb = function (pid, data) {
             delete thWait[pid]; if (!data) return; THUMB[pid] = data;
             document.querySelectorAll('[data-ph="' + pid + '"]').forEach(el => { el.innerHTML = '<img src="' + data + '" alt="">'; });
@@ -973,6 +1033,12 @@ jobs:
               + '<label for="m5">Master</label><input id="m5" value="' + esc(S.meta.master) + '" onchange="S.meta.master=this.value.trim();save()">'
               + '<label for="m6">Chief Officer</label><input id="m6" value="' + esc(S.meta.co) + '" onchange="S.meta.co=this.value.trim();save()">'
               + '<button class="btn orange big" id="gbtn2" onclick="doReportB()">Сформировать F.ENG.23b (.docx)</button><p class="mut c">Ваш бланк Wires &amp; Ropes. В форму идут все ' + S.wires.length + ' строк с исправлениями; судно, дата, Master и Chief Officer — из полей выше.</p><div id="rout2"></div></div>';
+            if (HAS && Android.photoPdf) {
+              const pi = pdfItems(), np = pi.reduce((a, it) => a + photosOf(it).length, 0), no = L.filter(it => st(it) !== 'dmg' && !photosOf(it).length);
+              h += '<div class="box"><h3>Фото предметов · PDF для папки</h3><p class="mut">С фото: ' + pi.length + ' предм., всего ' + np + ' фото. Каждый предмет — на своём листе A4: номер, данные, все его фото. Слева поле под дырокол.</p>'
+                + (no.length ? '<details class="add" style="margin-top:0"><summary>Без фото: ' + no.length + '</summary><p class="mut">' + esc(no.map(tagOf).join(', ')) + '</p></details>' : '')
+                + '<button class="btn orange big" id="pbtn"' + (pi.length ? '' : ' disabled') + ' onclick="photoPdf()">Сформировать PDF с фото</button><div id="rout3"></div></div>';
+            }
             h += '<div class="box"><h3>Реестр и данные</h3>'
               + '<button class="btn line" onclick="importForm()">Загрузить реестр из формы (.docx)</button><p class="mut">F.ENG.23 или F.ENG.23b — приложение само поймёт, какая форма.</p>'
               + '<button class="btn line" onclick="backup()">Сохранить копию данных (файл)</button>'
@@ -1078,7 +1144,10 @@ jobs:
           }
           function reportName() { const d = (S.meta.date || today()).split('-'); return 'F.ENG.23 - Inventory of Chain Blocks Slings Strops Ladders - ' + d[2] + '.' + d[1] + '.' + d[0] + '.docx'; }
           let saving = '';
+          const busy = () => { if (saving) toast('Подождите, файл ещё готовится'); return !!saving; };
+          const clearOut = () => ['rout', 'rout2', 'rout3', 'rout4'].forEach(i => { const e = $(i); if (e) e.innerHTML = ''; });   // «Отправить» относится только к последнему файлу
           async function doReport() {
+            if (busy()) return;
             const notChecked = live().filter(it => !found(it)).length;
             if (notChecked && !doReport.ok) { confirmBox(notChecked + ' позиций не найдено или не проверено — их не будет в форме. Сформировать всё равно?', () => { doReport.ok = true; doReport(); }); return; }
             doReport.ok = false;
@@ -1089,8 +1158,15 @@ jobs:
               else { const a = document.createElement('a'); a.href = 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,' + b64; a.download = name; a.click(); onSaved(true, name); }
             } catch (e) { onSaved(false, e.message || String(e)); }
           }
-          window.onSaved = function (ok, msg) {
-            const kind = saving; saving = '';
+          window.onSaved = function (ok, msg, missing) {
+            const kind = saving; saving = ''; if (ok && kind !== 'json') clearOut();
+            if (kind === 'pdf' || kind === 'pdf1') {
+              const el = $(kind === 'pdf' ? 'rout3' : 'rout4'), b = $(kind === 'pdf' ? 'pbtn' : 'pbtn1');
+              if (b) { b.disabled = false; b.textContent = kind === 'pdf' ? 'Сформировать PDF с фото' : 'PDF с фото — лист в папку'; }
+              if (!el) { toast(ok ? 'PDF сохранён: Download/LiftingGear' : 'Не получилось: ' + msg); return; }
+              el.innerHTML = ok ? '<div class="okbox"><b>PDF готов ✓</b><br><small>Download/LiftingGear/' + esc(msg) + '</small>' + (missing ? '<br><b class="o">Не прочиталось фото: ' + missing + '</b>' : '') + '<div class="two"><button class="btn dark" onclick="Android.shareFile()">Отправить</button><button class="btn line" onclick="Android.openFile()">Открыть / печать</button></div></div>' : '<div class="errbox">Не получилось: ' + esc(msg) + '</div>';
+              return;
+            }
             if (kind === 'json') { toast(ok ? 'Копия сохранена: Download/LiftingGear/' + msg : 'Не сохранилось: ' + msg); return; }
             const B = kind === 'docxb', el = $(B ? 'rout2' : 'rout'), b = $(B ? 'gbtn2' : 'gbtn'); if (b) { b.disabled = false; b.textContent = B ? 'Сформировать F.ENG.23b (.docx)' : 'Сформировать F.ENG.23 (.docx)'; }
             if (!el) { toast(ok ? 'Форма сохранена' : 'Ошибка: ' + msg); return; }
@@ -1100,7 +1176,7 @@ jobs:
 
           /* ---------- копия данных и загрузка формы ---------- */
           function b64utf8(s) { return btoa(unescape(encodeURIComponent(s))); }
-          function backup() { saving = 'json'; const b64 = b64utf8(JSON.stringify(S)); const name = 'LiftingGear-backup-' + today() + '.json'; if (HAS) Android.saveFile(b64, name); else { const a = document.createElement('a'); a.href = 'data:application/json;base64,' + b64; a.download = name; a.click(); onSaved(true, name); } }
+          function backup() { if (busy()) return; saving = 'json'; const b64 = b64utf8(JSON.stringify(S)); const name = 'LiftingGear-backup-' + today() + '.json'; if (HAS) Android.saveFile(b64, name); else { const a = document.createElement('a'); a.href = 'data:application/json;base64,' + b64; a.download = name; a.click(); onSaved(true, name); } }
           let pickFor = '';
           function restore() { pickFor = 'json'; pick('.json'); }
           function importForm() { pickFor = 'docx'; pick('.docx'); }
@@ -1363,6 +1439,7 @@ jobs:
           }
           function reportNameB() { const d = (S.meta.date || today()).split('-'); return 'F.ENG.23b - Wires and Ropes Inventory of Ships Equipment - ' + d[2] + '.' + d[1] + '.' + d[0] + '.docx'; }
           async function doReportB() {
+            if (busy()) return;
             const n = S.wires.filter(w => !wSt(w)).length;
             if (n && !doReportB.ok) { confirmBox(n + ' тросов не сверено — они войдут в форму как в реестре. Сформировать всё равно?', () => { doReportB.ok = true; doReportB(); }); return; }
             doReportB.ok = false;
@@ -1391,6 +1468,7 @@ jobs:
 
           loadPhotos();
           render();
+          setTimeout(() => { if (!photoFor) lostPhoto(); }, 1500);
           </script>
           </body>
           </html>
@@ -1694,6 +1772,7 @@ jobs:
           import android.content.pm.PackageManager;
           import android.database.Cursor;
           import android.graphics.Bitmap;
+          import android.graphics.ImageDecoder;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
@@ -1714,9 +1793,12 @@ jobs:
           import org.json.JSONArray;
           import org.json.JSONObject;
 
+          import java.io.BufferedOutputStream;
           import java.io.ByteArrayOutputStream;
           import java.io.InputStream;
           import java.io.OutputStream;
+          import java.util.ArrayList;
+          import java.util.List;
           import java.util.concurrent.ExecutorService;
           import java.util.concurrent.Executors;
 
@@ -1726,10 +1808,12 @@ jobs:
               static final String OUT_DIR = "Download/LiftingGear/";
               static final Uri EXT = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
               static final String DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+              static final String PDF = "application/pdf";
               static final long MAX_PICK = 25L * 1024 * 1024;
 
               SharedPreferences prefs;
               volatile Uri lastFile;
+              volatile String lastMime = DOCX;
 
               @Override
               protected EngineBridge createBridge() { return new Bridge(); }
@@ -1855,7 +1939,7 @@ jobs:
                       try (Cursor c = getContentResolver().query(out, new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
                           if (c != null && c.moveToFirst() && c.getString(0) != null) shown = c.getString(0);
                       } catch (Exception ignored) { }
-                      if (!safe.toLowerCase().endsWith(".json")) lastFile = out;
+                      if (!safe.toLowerCase().endsWith(".json")) { lastFile = out; lastMime = DOCX; }
                       js("window.onSaved&&onSaved(true," + q(shown) + ")");
                   } catch (Throwable e) {
                       if (out != null) deleteQuiet(out);
@@ -1863,7 +1947,83 @@ jobs:
                   }
               }
 
+              /** The photo turned the right way up (EXIF), at most 1500 px, as JPEG. Null if it cannot be read. */
+              PhotoPdf.Img photoJpeg(String id) {
+                  try {
+                      Uri u = ContentUris.withAppendedId(EXT, Long.parseLong(id));
+                      Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), u), (dec, info, so) -> {
+                          int w = info.getSize().getWidth(), h = info.getSize().getHeight(), m = Math.max(w, h);
+                          if (m > 1500) { float sc = 1500f / m; dec.setTargetSize(Math.max(1, Math.round(w * sc)), Math.max(1, Math.round(h * sc))); }
+                          dec.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                      });
+                      ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                      b.compress(Bitmap.CompressFormat.JPEG, 80, bo);
+                      PhotoPdf.Img im = new PhotoPdf.Img(bo.toByteArray(), b.getWidth(), b.getHeight());
+                      b.recycle();
+                      return im;
+                  } catch (Throwable t) {
+                      return null;
+                  }
+              }
+
+              /** Photo sheets for the folder: every item of the spec on its own A4 page(s), saved to Download/LiftingGear/. */
+              void savePhotoPdf(String spec, String fileName) {
+                  Uri out = null;
+                  try {
+                      JSONObject sp = new JSONObject(spec);
+                      JSONArray items = sp.getJSONArray("items");
+                      String safe = fileName.replaceAll("[\\\\/:*?\"<>|]", "_");
+                      ContentValues v = new ContentValues();
+                      v.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                      v.put(MediaStore.MediaColumns.MIME_TYPE, PDF);
+                      v.put(MediaStore.MediaColumns.RELATIVE_PATH, OUT_DIR);
+                      v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                      out = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                      if (out == null) throw new Exception("Cannot create file");
+                      int missing = 0;
+                      try (OutputStream os = getContentResolver().openOutputStream(out)) {
+                          if (os == null) throw new Exception("Cannot write file");
+                          PhotoPdf pdf = new PhotoPdf(new BufferedOutputStream(os, 65536));
+                          for (int i = 0; i < items.length(); i++) {
+                              JSONObject it = items.getJSONObject(i);
+                              JSONArray ra = it.getJSONArray("rows"), ids = it.getJSONArray("photos");
+                              List<String[]> rows = new ArrayList<>();
+                              for (int k = 0; k < ra.length(); k++) rows.add(new String[]{ra.getJSONArray(k).getString(0), ra.getJSONArray(k).getString(1)});
+                              int parts = (ids.length() + PhotoPdf.PER_PAGE - 1) / PhotoPdf.PER_PAGE;
+                              for (int p = 0; p < parts; p++) {
+                                  List<PhotoPdf.Img> imgs = new ArrayList<>();
+                                  for (int k = p * PhotoPdf.PER_PAGE; k < Math.min(ids.length(), (p + 1) * PhotoPdf.PER_PAGE); k++) {
+                                      PhotoPdf.Img im = photoJpeg(ids.getString(k));
+                                      if (im == null) missing++; else imgs.add(im);
+                                  }
+                                  if (imgs.isEmpty()) continue;
+                                  pdf.page(sp.getString("vessel"), sp.getString("form"), it.getString("tag"), it.getString("type"), rows, imgs,
+                                          sp.getString("foot") + (parts > 1 ? "   -   sheet " + (p + 1) + " of " + parts : ""));
+                              }
+                              js("window.onPdfProgress&&onPdfProgress(" + (i + 1) + "," + items.length() + ")");
+                          }
+                          if (pdf.pages.isEmpty()) throw new Exception("Photos cannot be read");
+                          pdf.close();
+                      }
+                      ContentValues done = new ContentValues();
+                      done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                      getContentResolver().update(out, done, null, null);
+                      String shown = safe;
+                      try (Cursor c = getContentResolver().query(out, new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
+                          if (c != null && c.moveToFirst() && c.getString(0) != null) shown = c.getString(0);
+                      } catch (Exception ignored) { }
+                      lastFile = out; lastMime = PDF;
+                      js("window.onSaved&&onSaved(true," + q(shown) + "," + missing + ")");
+                  } catch (Throwable e) {
+                      if (out != null) deleteQuiet(out);
+                      js("window.onSaved&&onSaved(false," + q(e.getMessage()) + ")");
+                  }
+              }
+
               class Bridge extends EngineBridge {
+                  @JavascriptInterface
+                  public void photoPdf(final String spec, final String fileName) { pool.execute(() -> savePhotoPdf(spec, fileName)); }
+
                   @JavascriptInterface
                   public void saveFile(final String b64, final String fileName) { pool.execute(() -> saveReport(b64, fileName)); }
 
@@ -1873,7 +2033,7 @@ jobs:
                           if (lastFile == null) return;
                           try {
                               Intent i = new Intent(Intent.ACTION_SEND);
-                              i.setType(DOCX);
+                              i.setType(lastMime);
                               i.putExtra(Intent.EXTRA_STREAM, lastFile);
                               i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                               startActivity(Intent.createChooser(i, "Send report"));
@@ -1887,10 +2047,10 @@ jobs:
                           if (lastFile == null) return;
                           try {
                               Intent i = new Intent(Intent.ACTION_VIEW);
-                              i.setDataAndType(lastFile, DOCX);
+                              i.setDataAndType(lastFile, lastMime);
                               i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                               startActivity(i);
-                          } catch (Exception e) { js("toast('No app to open .docx – use Send')"); }
+                          } catch (Exception e) { js("toast('No app to open this file – use Send')"); }
                       });
                   }
 
@@ -1969,6 +2129,182 @@ jobs:
               }
           }
           EOF_APP_SRC_MAIN_JAVA_COM_SHIP_LIFTGEAR_MAINACTIVITY_JAVA
+          cat > app/src/main/java/com/ship/liftgear/PhotoPdf.java <<'EOF_APP_SRC_MAIN_JAVA_COM_SHIP_LIFTGEAR_PHOTOPDF_JAVA'
+          package com.ship.liftgear;
+
+          import java.io.ByteArrayOutputStream;
+          import java.io.IOException;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
+          import java.util.ArrayList;
+          import java.util.HashMap;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.Map;
+
+          /** Photo sheets for the ship folder: one item = one A4 page (more photos = more pages). JPEGs go in as they are, written straight to the file. */
+          final class PhotoPdf {
+              static final class Img {
+                  final byte[] jpg; final int w, h;
+                  Img(byte[] jpg, int w, int h) { this.jpg = jpg; this.w = w; this.h = h; }
+              }
+
+              static final int PER_PAGE = 6;
+              /** Left margin 20 mm: room for the punched holes. */
+              static final float PW = 595.28f, PH = 841.89f, L = 56.7f, R = 28.35f, T = 28.35f, B = 42f, TW = PW - L - R, GAP = 8f;
+
+              static final int[] W_REG = {278,278,355,556,556,889,667,221,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,222,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584};
+              static final int[] W_BOLD = {278,333,474,556,556,889,722,278,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,278,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584};
+
+              static int winAnsi(char ch) {
+                  if (ch >= 32 && ch <= 126) return ch;
+                  switch (ch) {
+                      case '–': return 0x96; case '—': return 0x97; case '‘': return 0x91; case '’': return 0x92;
+                      case '“': return 0x93; case '”': return 0x94; case '•': return 0x95; case '…': return 0x85; case '€': return 0x80;
+                      default: return (ch >= 160 && ch <= 255) ? ch : '?';
+                  }
+              }
+
+              static float textW(String t, boolean bold, float size) {
+                  float w = 0;
+                  for (char ch : t.toCharArray()) {
+                      int c = winAnsi(ch);
+                      int cw = (c >= 32 && c <= 126) ? (bold ? W_BOLD : W_REG)[c - 32] : (c == 0x97 || c == 0x85 ? 1000 : 556);
+                      w += cw;
+                  }
+                  return w * size / 1000f;
+              }
+
+              static List<String> wrap(String text, boolean bold, float size, float maxW) {
+                  List<String> lines = new ArrayList<>();
+                  StringBuilder cur = new StringBuilder();
+                  for (String word : text.trim().split("\\s+")) {
+                      String tryS = cur.length() == 0 ? word : cur + " " + word;
+                      if (textW(tryS, bold, size) <= maxW || cur.length() == 0) {
+                          cur.setLength(0); cur.append(tryS);
+                          while (textW(cur.toString(), bold, size) > maxW && cur.length() > 1) {
+                              int k = cur.length() - 1;
+                              while (k > 1 && textW(cur.substring(0, k), bold, size) > maxW) k--;
+                              lines.add(cur.substring(0, k));
+                              cur.delete(0, k);
+                          }
+                      } else {
+                          lines.add(cur.toString());
+                          cur.setLength(0); cur.append(word);
+                      }
+                  }
+                  if (cur.length() > 0) lines.add(cur.toString());
+                  if (lines.isEmpty()) lines.add("");
+                  return lines;
+              }
+
+              final OutputStream out;
+              long n = 0;
+              final Map<Integer, Long> offs = new HashMap<>();
+              final List<Integer> pages = new ArrayList<>();
+              int next = 5;
+              ByteArrayOutputStream cs;
+
+              PhotoPdf(OutputStream o) throws IOException { out = o; raw("%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n"); }
+
+              void raw(byte[] b) throws IOException { out.write(b, 0, b.length); n += b.length; }
+              void raw(String s) throws IOException { raw(s.getBytes(StandardCharsets.ISO_8859_1)); }
+              void begin(int k) throws IOException { offs.put(k, n); raw(k + " 0 obj\n"); }
+              void end() throws IOException { raw("\nendobj\n"); }
+              static String f(float v) { return String.format(Locale.US, "%.2f", v); }
+              void c(String s) { byte[] b = s.getBytes(StandardCharsets.ISO_8859_1); cs.write(b, 0, b.length); }
+
+              void text(float x, float yTop, String t, boolean bold, float size) {
+                  c("BT /" + (bold ? "F2 " : "F1 ") + f(size) + " Tf " + f(x) + " " + f(PH - yTop) + " Td (");
+                  for (char ch : t.toCharArray()) {
+                      int b = winAnsi(ch);
+                      if (b == '(' || b == ')' || b == '\\') cs.write('\\');
+                      cs.write(b);
+                  }
+                  c(") Tj ET\n");
+              }
+
+              void line(float x1, float x2, float yTop, float w) { c(f(w) + " w " + f(x1) + " " + f(PH - yTop) + " m " + f(x2) + " " + f(PH - yTop) + " l S\n"); }
+
+              int image(Img im) throws IOException {
+                  int k = next++;
+                  begin(k);
+                  raw("<< /Type /XObject /Subtype /Image /Width " + im.w + " /Height " + im.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + im.jpg.length + " >>\nstream\n");
+                  raw(im.jpg);
+                  raw("\nendstream");
+                  end();
+                  return k;
+              }
+
+              /** One page: heading, data of the item, up to PER_PAGE photos as large as they fit. */
+              void page(String vessel, String form, String tag, String type, List<String[]> rows, List<Img> imgs, String foot) throws IOException {
+                  cs = new ByteArrayOutputStream();
+                  float y = T + 9;
+                  text(L, y, vessel, true, 10);
+                  text(PW - R - textW(form, false, 9), y, form, false, 9);
+                  y += 6; line(L, PW - R, y, 1f);
+                  for (String s : wrap(tag, true, 24, TW)) { y += 27; text(L, y, s, true, 24); }
+                  y += 17; text(L, y, type, false, 12);
+                  y += 9;
+                  final float KW = 150, FS = 10, LH = 13;
+                  for (String[] r : rows) {
+                      List<String> ks = wrap(r[0], false, 9, KW - 8), vs = wrap(r[1], true, FS, TW - KW);
+                      line(L, PW - R, y, 0.3f);
+                      for (int i = 0; i < ks.size(); i++) text(L, y + 11 + i * LH, ks.get(i), false, 9);
+                      for (int i = 0; i < vs.size(); i++) text(L + KW, y + 11 + i * LH, vs.get(i), true, FS);
+                      y += Math.max(ks.size(), vs.size()) * LH + 3;
+                  }
+                  line(L, PW - R, y, 0.3f);
+                  y += 10;
+                  float ah = PH - B - y;
+                  // the grid that gives the photos the largest total area
+                  int cnt = imgs.size(), bc = 1; float best = -1;
+                  for (int k = 1; k <= Math.min(3, cnt); k++) {
+                      int rw = (cnt + k - 1) / k; float cw = (TW - GAP * (k - 1)) / k, ch = (ah - GAP * (rw - 1)) / rw, a = 0;
+                      for (Img im : imgs) { float s = Math.min(cw / im.w, ch / im.h); a += s * s * im.w * im.h; }
+                      if (a > best) { best = a; bc = k; }
+                  }
+                  int rw = Math.max(1, (cnt + bc - 1) / bc);
+                  float cw = (TW - GAP * (bc - 1)) / bc, ch = (ah - GAP * (rw - 1)) / rw;
+                  StringBuilder xo = new StringBuilder();
+                  for (int i = 0; i < cnt; i++) {
+                      Img im = imgs.get(i);
+                      int row = i / bc, inRow = Math.min(bc, cnt - row * bc);
+                      float s = Math.min(cw / im.w, ch / im.h), w = im.w * s, h = im.h * s;
+                      float x0 = L + (TW - inRow * cw - (inRow - 1) * GAP) / 2 + (i % bc) * (cw + GAP);
+                      float x = x0 + (cw - w) / 2, yt = y + row * (ch + GAP) + (rw == 1 ? 0 : (ch - h) / 2);
+                      int k = image(im);
+                      c("q " + f(w) + " 0 0 " + f(h) + " " + f(x) + " " + f(PH - yt - h) + " cm /Im" + k + " Do Q\n");
+                      xo.append("/Im").append(k).append(' ').append(k).append(" 0 R ");
+                  }
+                  text(L, PH - 24, foot, false, 8);
+                  byte[] content = cs.toByteArray();
+                  int cn = next++;
+                  begin(cn); raw("<< /Length " + content.length + " >>\nstream\n"); raw(content); raw("\nendstream"); end();
+                  int pn = next++;
+                  begin(pn);
+                  raw("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << " + xo + ">> >> /Contents " + cn + " 0 R >>");
+                  end();
+                  pages.add(pn);
+                  cs = null;
+              }
+
+              void close() throws IOException {
+                  begin(1); raw("<< /Type /Catalog /Pages 2 0 R >>"); end();
+                  StringBuilder kids = new StringBuilder();
+                  for (int pn : pages) kids.append(pn).append(" 0 R ");
+                  begin(2); raw("<< /Type /Pages /Kids [" + kids + "] /Count " + pages.size() + " >>"); end();
+                  begin(3); raw("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"); end();
+                  begin(4); raw("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"); end();
+                  long xref = n;
+                  StringBuilder x = new StringBuilder("xref\n0 " + next + "\n0000000000 65535 f \n");
+                  for (int i = 1; i < next; i++) x.append(String.format(Locale.US, "%010d 00000 n \n", offs.get(i)));
+                  x.append("trailer\n<< /Size ").append(next).append(" /Root 1 0 R >>\nstartxref\n").append(xref).append("\n%%EOF\n");
+                  raw(x.toString());
+                  out.flush();
+              }
+          }
+          EOF_APP_SRC_MAIN_JAVA_COM_SHIP_LIFTGEAR_PHOTOPDF_JAVA
           cat > app/src/main/java/com/ship/liftgear/Updater.java <<'EOF_APP_SRC_MAIN_JAVA_COM_SHIP_LIFTGEAR_UPDATER_JAVA'
           package com.ship.liftgear;
 
